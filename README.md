@@ -3,9 +3,15 @@
 This is an integration for the national rail API into home assistant.
 This allows you to have a schedule of the train at your station in your home assistant.
 
+# WARNING: API Update.
+
+National rail are changing their API. You will have to delete the existing integration entries, register for the new api and add back the integration.
+The names of the sensors should not change so your dashboard and automation should continue working
+
 # Installation
 
-1. Register with national rail to get an api token [here](http://realtime.nationalrail.co.uk/OpenLDBWSRegistration/)
+1. Register with national rail to get an api token [here](https://raildata.org.uk/dashboard/dataProduct/P-d81d6eaf-8060-4467-a339-1c833e50cbbe/discussion)
+2. Once you have received the API approval email, go back to the specification [page](https://raildata.org.uk/dashboard/dataProduct/P-d81d6eaf-8060-4467-a339-1c833e50cbbe/specification) to get your consumer key
 2. Copy the custom_components/nationalrailuk folder into your config/custom_components folder and restart home assistant
 3. Find the crs code for your origin and destination station using the [National Rail website](https://www.nationalrail.co.uk/). If you live in Weybridge and commutte to Waterloo, the codes are WYB and WAT
 4. You need to add 2 integration for for monitoring your morning journey WYB to WAT and one for your evening route WAT to WYB

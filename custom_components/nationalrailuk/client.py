@@ -3,13 +3,9 @@
 from datetime import datetime, timedelta
 import logging
 
-import httpx
-from zeep import AsyncClient, Settings, xsd
-from zeep.exceptions import Fault
-from zeep.plugins import HistoryPlugin
-from zeep.transports import AsyncTransport
+import aiohttp
 
-from .const import WSDL
+from .const import DEPARTURE_BOARD_WITH_DETAILS_SERVICE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,7 +19,7 @@ class NationalRailClientInvalidToken(NationalRailClientException):
 
 
 class NationalRailClientInvalidInput(NationalRailClientException):
-    """Token is Invalid"""
+    """Inputs are Invalid"""
 
 
 def rebuild_date(base, time):
@@ -32,21 +28,16 @@ def rebuild_date(base, time):
     hour = int(time[0])
     minute = int(time[1])
 
-    date_object = datetime(
-        base.year, base.month, base.day, hour, minute, tzinfo=base.tzinfo
-    )
+    base_datetime = datetime.fromisoformat(base)
+    servicedatetime = base_datetime.replace(hour=hour, minute=minute)
 
-    if (date_object - datetime.now(tz=base.tzinfo)).total_seconds() < -4 * 60 * 60:
-        new_base = base + timedelta(days=1)
-        date_object = datetime(
-            new_base.year,
-            new_base.month,
-            new_base.day,
-            hour,
-            minute,
-            tzinfo=new_base.tzinfo,
-        )
-    return date_object
+    # Heuristic to guess whether the train is actually tomorrow
+    if (
+        servicedatetime - datetime.now(tz=base_datetime.tzinfo)
+    ).total_seconds() < -4 * 60 * 60:
+        new_base = base_datetime + timedelta(days=1)
+        servicedatetime = new_base.replace(hour=hour, minute=minute)
+    return servicedatetime
 
 
 class NationalRailClient:
@@ -54,68 +45,47 @@ class NationalRailClient:
 
     def __init__(self, api_token, station, destinations) -> None:
         self.station = station
-        self.api_token = api_token
         self.destinations = destinations if destinations is not None else []
+        self.headers = {"x-apikey": api_token}
 
-        settings = Settings(strict=False)
+    async def _call_api(self, url):
 
-        history = HistoryPlugin()
+        res = None
+        _LOGGER.debug(f"Calling {url}")
 
-        wsdl_client = httpx.Client(
-            verify=True,
-            timeout=300,
-        )
-        httpx_client = httpx.AsyncClient(verify=True, timeout=300)
-        transport = AsyncTransport(client=httpx_client, wsdl_client=wsdl_client)
-
-        self.client = AsyncClient(
-            wsdl=WSDL, transport=transport, settings=settings, plugins=[history]
-        )
-
-        # Prepackage the authorisation token
-        header = xsd.Element(
-            "{http://thalesgroup.com/RTTI/2013-11-28/Token/types}AccessToken",
-            xsd.ComplexType(
-                [
-                    xsd.Element(
-                        "{http://thalesgroup.com/RTTI/2013-11-28/Token/types}TokenValue",
-                        xsd.String(),
-                    ),
-                ]
-            ),
-        )
-        self.header_value = header(TokenValue=self.api_token)
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url, headers=self.headers) as r:
+                if r.status == 200:
+                    res = await r.json()
+                elif r.status == 401:
+                    raise NationalRailClientInvalidToken
+                elif r.status == 400:
+                    raise NationalRailClientInvalidInput
+        return res
 
     async def get_raw_departures(self):
         """Get the raw data from the api"""
+
+        res = {}
+
         if len(self.destinations) == 0:
-            res = await self.client.service.GetDepBoardWithDetails(
-                numRows=10, crs=self.station, _soapheaders=[self.header_value]
-            )
+            url = DEPARTURE_BOARD_WITH_DETAILS_SERVICE + self.station
+
+            res = await self._call_api(url)
+
         else:
-            res = {}
             for each in self.destinations:
-                batch = await self.client.service.GetDepBoardWithDetails(
-                    numRows=10,
-                    crs=self.station,
-                    filterCrs=each,
-                    filterType="to",
-                    _soapheaders=[self.header_value],
-                )
+                url = DEPARTURE_BOARD_WITH_DETAILS_SERVICE + self.station
+                url = url + f"?numRows={10}&filterCrs={each}&filterType=to"
+
+                batch = await self._call_api(url)
+
                 if not res:
                     res = batch
-                else:
-                    if res["trainServices"] is None:
-                        res["trainServices"] = batch["trainServices"]
-                    elif (
-                        batch["trainServices"] is not None
-                        and "service" in batch["trainServices"]
-                        and "service" in res["trainServices"]
-                    ):
-                        res["trainServices"]["service"] = (
-                            res["trainServices"]["service"]
-                            + batch["trainServices"]["service"]
-                        )
+                elif res["trainServices"] is None:
+                    res["trainServices"] = batch["trainServices"]
+                elif batch["trainServices"] is not None:
+                    res["trainServices"] = res["trainServices"] + batch["trainServices"]
 
         return res
 
@@ -130,7 +100,7 @@ class NationalRailClient:
         if json_message["trainServices"] is None:
             return status
 
-        services_list = json_message["trainServices"]["service"]
+        services_list = json_message["trainServices"]
         serviceIDs = [x["serviceID"] for x in services_list]
 
         for i, service in enumerate(services_list):
@@ -154,11 +124,9 @@ class NationalRailClient:
                 if delay > 9:
                     perturbation = True
 
-            terminus = service["destination"]["location"][0]["locationName"]
+            terminus = service["destination"][0]["locationName"]
 
-            destinations_list = service["subsequentCallingPoints"]["callingPointList"][
-                0
-            ]["callingPoint"]
+            destinations_list = service["subsequentCallingPoints"][0]["callingPoint"]
 
             # arrival_time = None
             # arrival_dest = None
@@ -201,7 +169,7 @@ class NationalRailClient:
             train["expected"] = expected
             train["terminus"] = terminus
             train["destinations"] = arrival_dest
-            train["platform"] = service["platform"]
+            train["platform"] = service.get("platform", None)
             train["length"] = service["length"]
             train["perturbation"] = perturbation
 
@@ -209,9 +177,9 @@ class NationalRailClient:
 
         status["trains"] = sorted(
             status["trains"],
-            key=lambda d: d["expected"]
-            if isinstance(d["expected"], datetime)
-            else d["scheduled"],
+            key=lambda d: (
+                d["expected"] if isinstance(d["expected"], datetime) else d["scheduled"]
+            ),
         )
 
         return status
@@ -221,7 +189,7 @@ class NationalRailClient:
         try:
             _LOGGER.info("Requesting depearture data for %s", self.station)
             raw_data = await self.get_raw_departures()
-        except Fault as err:
+        except aiohttp.ClientError as err:
             _LOGGER.exception("Exception whilst fetching data: ")
             if err.message == "Unknown fault occured":
                 # likely invalid token

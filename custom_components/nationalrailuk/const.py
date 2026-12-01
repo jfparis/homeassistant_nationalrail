@@ -9,6 +9,11 @@ PLATFORMS = [SENSOR]
 
 WSDL = "https://lite.realtime.nationalrail.co.uk/OpenLDBWS/wsdl.aspx?ver=2021-11-01"
 
+BASE_URL = (
+    "https://api1.raildata.org.uk/1010-live-departure-board-dep1_2/LDBWS/api/20220120/"
+)
+DEPARTURE_BOARD_SERVICE = BASE_URL + "GetDepartureBoard/"
+DEPARTURE_BOARD_WITH_DETAILS_SERVICE = BASE_URL + "GetDepBoardWithDetails/"
 
 CONF_TOKEN = "api_token"
 CONF_STATION = "station"
