@@ -1,5 +1,5 @@
 {
     "name": "homeassistant_nationalrail",
-    "render_readme": true,
-    "country": "GB"
-  }
+    "country": "GB",
+    "homeassistant": "2026.6.0" 
+}
