@@ -97,7 +97,7 @@ class NationalRailClient:
         status["station"] = json_message["locationName"]
 
         time_base = json_message["generatedAt"]
-        if json_message["trainServices"] is None:
+        if "trainServices" not in json_message or json_message["trainServices"] is None:
             return status
 
         services_list = json_message["trainServices"]
