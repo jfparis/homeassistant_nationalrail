@@ -50,21 +50,23 @@ class NationalRailClient:
 
     async def _call_api(self, url):
 
-        res = None
+        response = None
         _LOGGER.debug(f"Calling {url}")
 
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, headers=self.headers) as r:
-                if r.status == 200:
-                    res = await r.json()
-                elif r.status == 401:
-                    raise NationalRailClientInvalidToken
-                elif r.status == 400:
-                    raise NationalRailClientInvalidInput
-        return res
+        async with (
+            aiohttp.ClientSession() as session,
+            session.get(url, headers=self.headers) as request,
+        ):
+            if request.status == 200:
+                response = await request.json()
+            elif request.status == 401:
+                raise NationalRailClientInvalidToken
+            elif request.status == 400:
+                raise NationalRailClientInvalidInput
+        return response
 
     async def get_raw_departures(self):
-        """Get the raw data from the api"""
+        """Get the raw data from the api."""
 
         res = {}
 
