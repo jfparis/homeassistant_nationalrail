@@ -80,11 +80,13 @@ class NationalRailClient:
 
                 batch = await self._call_api(url)
 
-                if not res:
+                if (
+                    not res
+                    or "trainServices" not in res
+                    or res["trainServices"] is None
+                ):
                     res = batch
-                elif res["trainServices"] is None:
-                    res["trainServices"] = batch["trainServices"]
-                elif batch["trainServices"] is not None:
+                elif "trainServices" in batch and batch["trainServices"] is not None:
                     res["trainServices"] = res["trainServices"] + batch["trainServices"]
 
         return res
