@@ -1,17 +1,17 @@
 {
     "domain": "nationalrailuk",
     "name": "National Rail UK",
+    "categories": ["vehicles_transport.public_transport"],
+    "codeowners": ["@jfparis"],
     "config_flow": true,
+    "connectivity": ["cloud"],
+    "dependencies": [],
     "documentation": "https://github.com/jfparis/homeassistant_nationalrail",
+    "homekit": {},
+    "iot_class": "cloud_polling",
     "issue_tracker": "https://github.com/jfparis/homeassistant_nationalrail/issues",
     "requirements": [],
     "ssdp": [],
-    "zeroconf": [],
-    "homekit": {},
-    "dependencies": [],
     "version": "0.5.0",
-    "codeowners": ["@jfparis"],
-    "iot_class": "cloud_polling",
-    "categories": ["vehicles_transport.public_transport"],
-    "connectivity": ["cloud"]
+    "zeroconf": []
 }
