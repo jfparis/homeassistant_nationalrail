@@ -63,6 +63,10 @@ class NationalRailClient:
                 raise NationalRailClientInvalidToken
             elif request.status == 400:
                 raise NationalRailClientInvalidInput
+            else:
+                raise NationalRailClientException(
+                    "API call returned code " + str(request.status)
+                )
         return response
 
     async def get_raw_departures(self):
