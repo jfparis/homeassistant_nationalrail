@@ -9,7 +9,7 @@
     "zeroconf": [],
     "homekit": {},
     "dependencies": [],
-    "version": "0.4.70",
+    "version": "0.5.0",
     "codeowners": ["@jfparis"],
     "iot_class": "cloud_polling"
 }
