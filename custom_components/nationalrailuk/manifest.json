@@ -12,6 +12,6 @@
     "issue_tracker": "https://github.com/jfparis/homeassistant_nationalrail/issues",
     "requirements": [],
     "ssdp": [],
-    "version": "0.5.1",
+    "version": "0.5.2",
     "zeroconf": []
 }
