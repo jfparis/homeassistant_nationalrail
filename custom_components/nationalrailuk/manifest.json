@@ -4,7 +4,7 @@
     "config_flow": true,
     "documentation": "https://github.com/jfparis/homeassistant_nationalrail",
     "issue_tracker": "https://github.com/jfparis/homeassistant_nationalrail/issues",
-    "requirements": ["aiohttp"],
+    "requirements": [],
     "ssdp": [],
     "zeroconf": [],
     "homekit": {},
@@ -12,5 +12,6 @@
     "version": "0.5.0",
     "codeowners": ["@jfparis"],
     "iot_class": "cloud_polling",
-    "categories": ["vehicles_transport.public_transport"]
+    "categories": ["vehicles_transport.public_transport"],
+    "connectivity": ["cloud"]
 }

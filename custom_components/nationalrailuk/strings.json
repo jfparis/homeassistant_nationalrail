@@ -7,14 +7,14 @@
                 "data": {
                     "api_token": "Token for the National rail API",
                     "station": "Departing station",
-                    "destinations": "Destination station. Multiple station musts be separated by a comma",
+                    "destinations": "Destination station. Multiple station musts be separated by a comma"
                 }
             }
         },
         "error": {
             "invalid_token": "Invalid National Rail Token",
             "invalid_station_input": "Invalid station/destination input",
-            "unknown": "[%key:common::config_flow::error::unknown%]",
+            "unknown": "[%key:common::config_flow::error::unknown%]"
         },
         "abort": {
             "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
