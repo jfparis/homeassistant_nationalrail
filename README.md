@@ -10,7 +10,7 @@ The names of the sensors should not change so your dashboard and automation shou
 
 # Installation
 
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=me&repository=my-card&category=plugin)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jfparis&repository=homeassistant_nationalrail&category=integration)
 
 1. Register with national rail to get an api token [here](https://raildata.org.uk/dashboard/dataProduct/P-d81d6eaf-8060-4467-a339-1c833e50cbbe/discussion)
 2. Once you have received the API approval email, go back to the specification [page](https://raildata.org.uk/dashboard/dataProduct/P-d81d6eaf-8060-4467-a339-1c833e50cbbe/specification) to get your consumer key. At the time of writing that page took a very long time to load. Don't hit refresh, just be patient.
