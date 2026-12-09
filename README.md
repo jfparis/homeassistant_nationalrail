@@ -10,9 +10,11 @@ The names of the sensors should not change so your dashboard and automation shou
 
 # Installation
 
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=me&repository=my-card&category=plugin)
+
 1. Register with national rail to get an api token [here](https://raildata.org.uk/dashboard/dataProduct/P-d81d6eaf-8060-4467-a339-1c833e50cbbe/discussion)
 2. Once you have received the API approval email, go back to the specification [page](https://raildata.org.uk/dashboard/dataProduct/P-d81d6eaf-8060-4467-a339-1c833e50cbbe/specification) to get your consumer key. At the time of writing that page took a very long time to load. Don't hit refresh, just be patient.
-3. Copy the custom_components/nationalrailuk folder into your config/custom_components folder and restart home assistant
+3. Install via hacs / market place or copy the custom_components/nationalrailuk folder into your config/custom_components folder and restart home assistant
 4. Find the crs code for your origin and destination station using the [National Rail website](https://www.nationalrail.co.uk/). If you live in Weybridge and commutte to Waterloo, the codes are WYB and WAT
 5. You need to add 2 integration for for monitoring your morning journey WYB to WAT and one for your evening route WAT to WYB
 6. This should create 2 sensors `sensor.train_schedule_wyb_wat` and `sensor.train_schedule_wat_wyb`
