@@ -203,13 +203,6 @@ class NationalRailClient:
             raw_data = await self.get_raw_departures()
         except aiohttp.ClientError as err:
             _LOGGER.exception("Exception whilst fetching data: ")
-            if err.message == "Unknown fault occured":
-                # likely invalid token
-                raise NationalRailClientInvalidToken("Invalid API token") from err
-            if err.message == "Unexpected server error":
-                # likely invalid input
-                raise NationalRailClientInvalidInput("Invalid station input") from err
-
             raise NationalRailClientException("Unknown Error") from err
 
         _LOGGER.debug("Raw data:\n%s", raw_data)
