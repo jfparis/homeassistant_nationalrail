@@ -1,7 +1,7 @@
 """Client for the National Rail API"""
 
-from datetime import datetime, timedelta
 import logging
+from datetime import datetime, timedelta
 
 import aiohttp
 
@@ -45,7 +45,7 @@ class NationalRailClient:
 
     def __init__(self, api_token, station, destinations) -> None:
         self.station = station
-        self.destinations = destinations if destinations is not None else []
+        self.destinations = destinations
         self.headers = {"x-apikey": api_token}
 
     async def _call_api(self, url):
@@ -141,7 +141,7 @@ class NationalRailClient:
 
             destination = []
             if len(self.destinations) == 0:
-                destination = destinations_list[-1]
+                destination = [destinations_list[-1]]
             else:
                 for each in destinations_list:
                     if each["crs"] in self.destinations:
@@ -157,7 +157,11 @@ class NationalRailClient:
                 expected_arrival = rebuild_date(time_base, dest["st"])
                 if dest["et"] == "On time":
                     arrival_time = expected_arrival
-                elif dest["et"] == "Delayed" or dest["et"] == "Cancelled":
+                elif (
+                    dest["et"] == "Delayed"
+                    or dest["et"] == "Cancelled"
+                    or dest["et"] is None
+                ):
                     arrival_time = dest["et"]
                     perturbation = True
                 else:
