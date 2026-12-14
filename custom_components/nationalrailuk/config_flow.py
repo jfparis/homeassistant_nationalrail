@@ -1,16 +1,19 @@
 """Config flow for National Rail UK integration."""
 
-from __future__ import annotations
-
 import logging
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .client import (
     NationalRailClient,
@@ -21,11 +24,13 @@ from .const import CONF_DESTINATIONS, CONF_STATION, CONF_TOKEN, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-STEP_USER_DATA_SCHEMA = vol.Schema(
+STEP_USER_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_TOKEN): str,
-        vol.Required(CONF_STATION): str,
-        vol.Optional(CONF_DESTINATIONS): str,
+        probatio.Required(probatio.Secret(CONF_TOKEN), default=""): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        ),
+        probatio.Required(CONF_STATION): str,
+        probatio.Optional(CONF_DESTINATIONS): str,
     }
 )
 
@@ -43,8 +48,8 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         my_api = NationalRailClient(data[CONF_TOKEN], "WAT", ["CHK"])
         res = await my_api.async_get_data()
     except NationalRailClientInvalidToken as err:
-        _LOGGER.exception(err)
-        raise InvalidToken() from err
+        _LOGGER.debug(err)
+        raise InvalidToken from err
 
     # validate station input
 
@@ -61,13 +66,8 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
             title = f"Train Schedule {data['station']} -> {data['destinations']}"
         res = await my_api.async_get_data()
     except NationalRailClientInvalidInput as err:
-        _LOGGER.exception(err)
-        raise InvalidInput() from err
-
-    # If you cannot connect:
-    # throw CannotConnect
-    # If the authentication is wrong:
-    # InvalidAuth
+        _LOGGER.debug(err)
+        raise InvalidInput from err
 
     # Return info that you want to store in the config entry.
     return {"title": title}
@@ -82,37 +82,37 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Handle the initial step."""
-        if user_input is None:
-            return self.async_show_form(
-                step_id="user", data_schema=STEP_USER_DATA_SCHEMA
-            )
+        errors: dict[str, str] = {}
 
-        user_input[CONF_STATION] = user_input[CONF_STATION].strip().upper()
-        if CONF_DESTINATIONS not in user_input:
-            user_input[CONF_DESTINATIONS] = None
-        else:
-            user_input[CONF_DESTINATIONS] = (
-                user_input[CONF_DESTINATIONS].strip().replace(" ", "").upper()
-            )
-            if user_input[CONF_DESTINATIONS] == "":
+        if user_input is not None:
+            user_input[CONF_STATION] = user_input[CONF_STATION].strip().upper()
+            if CONF_DESTINATIONS not in user_input:
                 user_input[CONF_DESTINATIONS] = None
+            else:
+                user_input[CONF_DESTINATIONS] = (
+                    user_input[CONF_DESTINATIONS].strip().replace(" ", "").upper()
+                )
+                if user_input[CONF_DESTINATIONS] == "":
+                    user_input[CONF_DESTINATIONS] = None
 
-        errors = {}
-
-        try:
-            info = await validate_input(self.hass, user_input)
-        except InvalidToken:
-            errors["base"] = "invalid_token"
-        except InvalidInput:
-            errors["base"] = "invalid_station_input"
-        except Exception:  # pylint: disable=broad-except
-            _LOGGER.exception("Unexpected exception")
-            errors["base"] = "unknown"
-        else:
-            return self.async_create_entry(title=info["title"], data=user_input)
+            try:
+                info = await validate_input(self.hass, user_input)
+            except InvalidToken:
+                errors["base"] = "invalid_token"
+            except InvalidInput:
+                errors["base"] = "invalid_station_input"
+            except Exception:  # pylint: disable=broad-except
+                _LOGGER.exception("Unexpected exception")
+                errors["base"] = "unknown"
+            else:
+                return self.async_create_entry(title=info["title"], data=user_input)
 
         return self.async_show_form(
-            step_id="user", data_schema=STEP_USER_DATA_SCHEMA, errors=errors
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(
+                STEP_USER_DATA_SCHEMA, user_input
+            ),
+            errors=errors,
         )
 
 

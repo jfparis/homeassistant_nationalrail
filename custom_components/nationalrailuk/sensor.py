@@ -1,20 +1,19 @@
 """Platform for sensor integration."""
 
-from __future__ import annotations
-
+import asyncio
 from datetime import datetime, timedelta
 import logging
 import time
 
-import async_timeout
-
 from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
+    UpdateFailed,
 )
 
-from .client import NationalRailClient
+from .client import NationalRailClient, NationalRailClientException
 from .const import (
     CONF_DESTINATIONS,
     CONF_STATION,
@@ -28,7 +27,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities):
     """Config entry example."""
 
     token = entry.data.get(CONF_TOKEN)
@@ -49,7 +48,7 @@ class NationalRailScheduleCoordinator(DataUpdateCoordinator):
     friendly_name: str = None
     sensor_name: str = None
 
-    def __init__(self, hass, token, station, destinations):
+    def __init__(self, hass: HomeAssistant, token, station, destinations) -> None:
         """Initialize my coordinator."""
         super().__init__(
             hass,
@@ -89,9 +88,14 @@ class NationalRailScheduleCoordinator(DataUpdateCoordinator):
             # try:
             # Note: asyncio.TimeoutError and aiohttp.ClientError are already
             # handled by the data update coordinator.
-            async with async_timeout.timeout(30):
-                data = await self.my_api.async_get_data()
-                self.last_data_refresh = time.time()
+            async with asyncio.timeout(30):
+                try:
+                    data = await self.my_api.async_get_data()
+                    self.last_data_refresh = time.time()
+                except NationalRailClientException as err:
+                    raise UpdateFailed(
+                        f"Error fetching train schedule from API: {err}"
+                    ) from err
             # except aiohttp.ClientError as err:
             #    raise UpdateFailed(f"Error communicating with API: {err}") from err
 
@@ -114,7 +118,6 @@ class NationalRailScheduleCoordinator(DataUpdateCoordinator):
             data["description"] = self.description
             data["friendly_name"] = self.friendly_name
 
-            # TODO: should have separate `next_train`s for each destination monitored
             data["next_train_scheduled"] = None
             data["next_train_expected"] = None
             data["destinations"] = None
@@ -167,7 +170,7 @@ class NationalRailSchedule(CoordinatorEntity):
     _attr_attribution = "Data from National Rail Darwin Feeds"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
-    def __init__(self, coordinator):
+    def __init__(self, coordinator) -> None:
         """Pass coordinator to CoordinatorEntity."""
         super().__init__(coordinator)
         self.entity_id = f"sensor.{coordinator.data['name'].lower()}"
