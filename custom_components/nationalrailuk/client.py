@@ -1,4 +1,4 @@
-"""Client for the National Rail API"""
+"""Client for the National Rail API."""
 
 from datetime import datetime, timedelta
 import logging
@@ -15,15 +15,15 @@ class NationalRailClientException(Exception):
 
 
 class NationalRailClientInvalidToken(NationalRailClientException):
-    """Token is Invalid"""
+    """Token is Invalid."""
 
 
 class NationalRailClientInvalidInput(NationalRailClientException):
-    """Inputs are Invalid"""
+    """Inputs are Invalid."""
 
 
 def rebuild_date(base, time):
-    """Rebuild a date time object from the simplified representation returned by the api"""
+    """Rebuild a date time object from the simplified representation returned by the api."""
     time = time.split(":")
     hour = int(time[0])
     minute = int(time[1])
@@ -41,7 +41,7 @@ def rebuild_date(base, time):
 
 
 class NationalRailClient:
-    """Client for the National Rail API"""
+    """Client for the National Rail API."""
 
     def __init__(self, api_token, station, destinations) -> None:
         self.station = station
@@ -98,7 +98,7 @@ class NationalRailClient:
         return res
 
     def process_data(self, json_message):
-        """Unpack the data return by the api in a usable format for hass"""
+        """Unpack the data return by the api in a usable format for hass."""
 
         status = {}
         status["trains"] = []
@@ -197,7 +197,7 @@ class NationalRailClient:
         return status
 
     async def async_get_data(self):
-        """Data resfresh function called by the coordinator"""
+        """Data resfresh function called by the coordinator."""
         try:
             _LOGGER.info("Requesting depearture data for %s", self.station)
             raw_data = await self.get_raw_departures()
