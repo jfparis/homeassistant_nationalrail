@@ -1,0 +1,23 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "Das Gerät ist bereits eingerichtet"
+        },
+        "error": {
+            "invalid_token": "Ungültiges National Rail-Token",
+            "invalid_station_input": "Ungültiger Start- oder Zielbahnhof",
+            "unknown": "Unerwarteter Fehler"
+        },
+        "step": {
+            "user": {
+                "title": "Eine oder mehrere Zugstrecken überwachen",
+                "description": "Wähle die Bahnlinien aus, die du überwachen möchtest",
+                "data": {
+                    "api_token": "Token für die National Rail-API",
+                    "station": "Abfahrtsbahnhof",
+                    "destinations": "Zielbahnhof. Trenne mehrere Bahnhöfe durch Kommas"
+                }
+            }
+        }
+    }
+}
